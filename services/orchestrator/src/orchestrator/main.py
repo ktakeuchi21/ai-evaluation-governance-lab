@@ -6,13 +6,18 @@ from datetime import UTC, datetime
 import httpx
 import psycopg
 from ai_gateway.provider import AISettings, create_provider
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from lab_storage.database import register_database_errors
 from pydantic import ValidationError
 from shared_models.domain import ComponentStatus, HealthResponse, SystemStatus
 
+from orchestrator.cases import router as cases_router
 from orchestrator.config import Settings
 from orchestrator.database import Database
 from orchestrator.integrations import DisabledEventSink, integration_status
+from orchestrator.repository import CaseRepository
+from orchestrator.simulators import DependencyFailure, Simulators
 
 
 def create_app(
@@ -31,6 +36,7 @@ def create_app(
             timeout=config.health_timeout_seconds, transport=http_transport
         ) as client:
             app.state.http_client = client
+            app.state.simulators = Simulators(client, config)
             yield
 
     app = FastAPI(
@@ -40,6 +46,14 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.database = database
+    app.state.case_repository = CaseRepository(database)
+    register_database_errors(app)
+    app.include_router(cases_router)
+
+    @app.exception_handler(DependencyFailure)
+    async def dependency_error(request: Request, error: DependencyFailure) -> JSONResponse:
+        return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
+
     app.state.event_sink = DisabledEventSink()
     app.state.ai_provider = create_provider(ai_config) if ai_config.provider == "mock" else None
 

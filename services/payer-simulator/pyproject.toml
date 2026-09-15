@@ -2,7 +2,7 @@
 name = "lab-payer-simulator"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["fastapi>=0.115,<1","uvicorn>=0.34,<1","lab-shared-models"]
+dependencies = ["fastapi>=0.115,<1","uvicorn>=0.34,<1","lab-storage", "lab-shared-models"]
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]
@@ -12,4 +12,5 @@ build-backend = "hatchling.build"
 packages = ["src/payer_simulator"]
 
 [tool.uv.sources]
+lab-storage = { workspace = true }
 lab-shared-models = { workspace = true }

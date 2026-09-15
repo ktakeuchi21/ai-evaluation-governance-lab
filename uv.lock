@@ -12,6 +12,7 @@ members = [
     "lab-orchestrator",
     "lab-payer-simulator",
     "lab-shared-models",
+    "lab-storage",
 ]
 
 [[package]]
@@ -26,6 +27,7 @@ dependencies = [
     { name = "lab-orchestrator" },
     { name = "lab-payer-simulator" },
     { name = "lab-shared-models" },
+    { name = "lab-storage" },
 ]
 
 [package.dev-dependencies]
@@ -46,6 +48,7 @@ requires-dist = [
     { name = "lab-orchestrator", editable = "services/orchestrator" },
     { name = "lab-payer-simulator", editable = "services/payer-simulator" },
     { name = "lab-shared-models", editable = "packages/shared-models" },
+    { name = "lab-storage", editable = "packages/lab-storage" },
 ]
 
 [package.metadata.requires-dev]
@@ -244,6 +247,7 @@ source = { editable = "services/communications-simulator" }
 dependencies = [
     { name = "fastapi" },
     { name = "lab-shared-models" },
+    { name = "lab-storage" },
     { name = "uvicorn" },
 ]
 
@@ -251,6 +255,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "lab-shared-models", editable = "packages/shared-models" },
+    { name = "lab-storage", editable = "packages/lab-storage" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 
@@ -261,6 +266,7 @@ source = { editable = "services/document-simulator" }
 dependencies = [
     { name = "fastapi" },
     { name = "lab-shared-models" },
+    { name = "lab-storage" },
     { name = "uvicorn" },
 ]
 
@@ -268,6 +274,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "lab-shared-models", editable = "packages/shared-models" },
+    { name = "lab-storage", editable = "packages/lab-storage" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 
@@ -278,6 +285,7 @@ source = { editable = "services/ehr-simulator" }
 dependencies = [
     { name = "fastapi" },
     { name = "lab-shared-models" },
+    { name = "lab-storage" },
     { name = "uvicorn" },
 ]
 
@@ -285,6 +293,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "lab-shared-models", editable = "packages/shared-models" },
+    { name = "lab-storage", editable = "packages/lab-storage" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 
@@ -297,6 +306,7 @@ dependencies = [
     { name = "httpx" },
     { name = "lab-ai-gateway" },
     { name = "lab-shared-models" },
+    { name = "lab-storage" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "uvicorn" },
@@ -308,6 +318,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "lab-ai-gateway", editable = "packages/ai-gateway" },
     { name = "lab-shared-models", editable = "packages/shared-models" },
+    { name = "lab-storage", editable = "packages/lab-storage" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "pydantic-settings", specifier = ">=2.9,<3" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
@@ -320,6 +331,7 @@ source = { editable = "services/payer-simulator" }
 dependencies = [
     { name = "fastapi" },
     { name = "lab-shared-models" },
+    { name = "lab-storage" },
     { name = "uvicorn" },
 ]
 
@@ -327,6 +339,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "lab-shared-models", editable = "packages/shared-models" },
+    { name = "lab-storage", editable = "packages/lab-storage" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 
@@ -340,6 +353,21 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = ">=2.11,<3" }]
+
+[[package]]
+name = "lab-storage"
+version = "0.2.0"
+source = { editable = "packages/lab-storage" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "psycopg", extra = ["binary"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115,<1" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
+]
 
 [[package]]
 name = "librt"

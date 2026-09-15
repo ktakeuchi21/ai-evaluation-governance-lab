@@ -1,46 +1,38 @@
-import logging
-from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import FastAPI
-from pydantic import Field
-from shared_models.domain import Contract, HealthResponse, SyntheticId
+from fastapi import FastAPI, HTTPException
+from lab_storage.database import Database, register_database_errors
+from shared_models.domain import HealthResponse
+from shared_models.workspace import MessageRecord, MessageRequest
 
-app = FastAPI(
-    title="Communications simulator",
-    version="0.1.0",
-    description="Synthetic-only placeholder. No production integration.",
-)
+from communications_simulator.repository import MessageRepository, RequestConflict
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health() -> HealthResponse:
-    return HealthResponse(service="communications-simulator")
+def create_app(database: Database | None = None) -> FastAPI:
+    app = FastAPI(title="Synthetic communications simulator", version="0.2.0")
+    app.state.repository = MessageRepository(database or Database())
+    register_database_errors(app)
+
+    @app.get("/health", response_model=HealthResponse)
+    async def health() -> HealthResponse:
+        return HealthResponse(service="communications-simulator")
+
+    @app.post("/messages", response_model=MessageRecord, status_code=202)
+    async def record_message(request: MessageRequest) -> MessageRecord:
+        try:
+            result: MessageRecord = await app.state.repository.record(request)
+            return result
+        except RequestConflict as error:
+            raise HTTPException(409, str(error)) from error
+
+    @app.get("/messages/{message_id}", response_model=MessageRecord)
+    async def message(message_id: UUID) -> MessageRecord:
+        result: MessageRecord | None = await app.state.repository.get(message_id)
+        if result is None:
+            raise HTTPException(404, "Synthetic message not found.")
+        return result
+
+    return app
 
 
-logger = logging.getLogger("uvicorn.error")
-
-
-class OutboundMessage(Contract):
-    recipient_id: SyntheticId
-    channel: Literal["synthetic"] = "synthetic"
-    body: str = Field(min_length=1, max_length=2000)
-
-
-class MessageReceipt(Contract):
-    message_id: UUID
-    status: Literal["logged"] = "logged"
-    delivered: Literal[False] = False
-    synthetic: Literal[True] = True
-
-
-@app.post("/messages", response_model=MessageReceipt, status_code=202)
-async def send_message(message: OutboundMessage) -> MessageReceipt:
-    receipt = MessageReceipt(message_id=uuid4())
-    # Record the requested synthetic message as one JSON log line; no email/SMS SDK exists.
-    logger.info(
-        "synthetic_outbound_message id=%s payload=%s",
-        receipt.message_id,
-        message.model_dump_json(),
-    )
-    return receipt
+app = create_app()

@@ -8,3 +8,6 @@ uv.lock
 **/next-env.d.ts
 **/*.egg-info/
 **/schema.d.ts
+
+**/.next-*/
+output/playwright/

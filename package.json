@@ -15,9 +15,11 @@
     "lint": "npm run lint --workspace @lab/web",
     "typecheck": "npm run typecheck --workspace @lab/web",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "typecheck:tests": "tsc -p tsconfig.tests.json"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "prettier": "^3.6.0"
   }
 }

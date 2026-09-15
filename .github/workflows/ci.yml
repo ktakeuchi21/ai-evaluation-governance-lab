@@ -1,4 +1,4 @@
-name: Foundation CI
+name: Synthetic sandbox CI
 on:
   push:
   pull_request:
@@ -29,6 +29,7 @@ jobs:
         run: git diff --exit-code -- apps/web/src/lib/schema.d.ts
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run typecheck:tests
       - run: npm run format:check
       - run: npm run build
       - name: Start frontend and verify all routes
@@ -51,10 +52,36 @@ jobs:
         with:
           version: "0.12.14"
           enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
       - run: uv sync --locked
+      - run: npm ci
       - run: docker compose config --quiet
       - run: docker compose up --build --wait --wait-timeout 180
+      - name: Initialize the disposable CI Compose database twice
+        run: |
+          make migrate
+          make migrate
+          make seed
+          make seed
+          make data-status
+      - name: Verify packaged services return persisted case context
+        run: |
+          curl --fail --silent http://127.0.0.1:8000/cases/10000000-0000-4000-8000-000000000001/context |
+            uv run --locked python -c 'import json, sys; data = json.load(sys.stdin); assert data["patient"]["patient"]["last_name"] == "Alpha"; assert len(data["documents"]["documents"]) == 2'
       - run: uv run --locked pytest -m integration
+      - run: npx playwright install --with-deps chromium
+      - run: make browser-test
+      - name: Browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: |
+            output/playwright/
+            .cache/browser-server.log
       - name: Container logs on failure
         if: failure()
         run: docker compose logs --no-color

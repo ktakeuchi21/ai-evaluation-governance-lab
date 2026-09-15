@@ -7,6 +7,8 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 COPY packages ./packages
 COPY services ./services
+COPY scripts ./scripts
+COPY fixtures ./fixtures
 ARG SERVICE_PACKAGE=lab-orchestrator
 RUN uv sync --locked --no-dev --no-editable --package "$SERVICE_PACKAGE" \
     && useradd --create-home --uid 10001 lab

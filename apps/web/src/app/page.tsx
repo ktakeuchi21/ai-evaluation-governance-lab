@@ -47,7 +47,7 @@ export default async function Dashboard() {
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-sky-800">
-            Foundation · Milestone 1
+            Synthetic sandbox · Milestone 2
           </p>
           <h1 className="text-3xl font-semibold tracking-tight">
             System overview

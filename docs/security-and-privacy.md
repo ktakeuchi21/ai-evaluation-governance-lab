@@ -8,11 +8,13 @@ This is a personal educational and portfolio project using **synthetic data only
 - No real email, SMS, calls, faxes, or outbound healthcare communications.
 - Never paste real records into fixtures, prompts, message bodies, traces, notebooks, or logs.
 - Keep provider/cloud credentials in ignored local environment configuration only when a later
-  explicitly requested integration requires them. Leave all optional keys blank in milestone 1.
+  explicitly requested integration requires them. Leave all optional keys blank in Milestone 2.
 
 The `syn-` identifier rule and synthetic flags distinguish fixtures; they cannot detect
 real information typed into a field. There is no automatic PHI classification or de-identification.
-The communications service logs message bodies, so these must be invented demo content.
+The communications service persists message bodies in local PostgreSQL, so these must be invented
+demo content. It does not log their content or deliver messages. Receipts and a database constraint
+keep delivered=false. Reset intentionally removes recorded synthetic messages only with its guards.
 
 Compose publishes ports to localhost, APIs have no authentication, and local database defaults
 are public development-only values. The services are not hardened for public deployment.

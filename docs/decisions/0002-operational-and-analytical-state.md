@@ -8,3 +8,6 @@
 - Consequence: Milestone 1 only pings Postgres. Domain persistence, migrations, durable event
   export, and analytical pipelines wait for concrete state/trace requirements.
 - Limitation: The default event sink is intentionally disabled and does not retain events.
+
+- Milestone 2 update: ADR 0005 adds service-owned operational schemas, repositories, and migrations.
+  Durable event export and analytical pipelines remain deferred.

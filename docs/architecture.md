@@ -1,96 +1,131 @@
 # Architecture
 
-## Scope and ownership
+## Milestone 2 scope
 
-Milestone 1 establishes independently runnable boundaries, basic contracts, liveness,
-dependency checks, a local mock provider, and a shell UI. No agent executes cases.
-Solid lines below describe implemented interactions; dotted lines describe future work.
+The application supports persisted synthetic cases and manual simulator actions. It executes no
+agent, clinical reasoning, model inference, or evaluation. Solid arrows are implemented runtime
+interactions; dotted arrows are future capabilities.
 
 ```mermaid
 flowchart TB
-  Web["Web UI — Next.js"] -->|GET /system/status| Orchestrator["Orchestrator — FastAPI"]
-  Orchestrator -->|SELECT 1| Postgres[("Operational PostgreSQL")]
-  Orchestrator --> Gateway["AI Gateway interface + mock"]
-  Orchestrator -->|GET /health| Payer["Payer simulator"]
-  Orchestrator -->|GET /health| EHR["EHR simulator"]
-  Orchestrator -->|GET /health| Docs["Document simulator"]
-  Orchestrator -->|GET /health| Comms["Communications simulator"]
-  Comms --> Logs["Local synthetic message logs"]
-  Orchestrator -. future tools .-> Payer
-  Orchestrator -. future tools .-> EHR
-  Orchestrator -. future tools .-> Docs
-  Orchestrator -. future tools .-> Comms
-  Human["Human reviewer"] -. future approval / resume .-> Orchestrator
-  Orchestrator -. future raw execution events .-> Sink["ExecutionEventSink boundary"]
+  Browser["Browser: Cases and status"] --> Web["Next.js server-only HTTP boundary"]
+  Web --> API["FastAPI orchestrator"]
+  API -->|HTTP| EHR["EHR simulator"]
+  API -->|HTTP| Docs["Document simulator"]
+  API -->|HTTP| Payer["Payer simulator"]
+  API -->|HTTP| Comms["Communications simulator"]
+  subgraph PostgreSQL["One local PostgreSQL instance"]
+    O[("orchestrator.cases")]
+    E[("ehr.patients")]
+    D[("documents: registrations and documents")]
+    P[("payer.eligibility_fixtures")]
+    C[("communications.messages")]
+  end
+  API --> O
+  EHR --> E
+  Docs --> D
+  Payer --> P
+  Comms --> C
+  API -. future reasoning .-> Gateway["Provider-neutral AI gateway / deterministic mock"]
+  Human["Human reviewer"] -. future durable approval and resume .-> API
+  API -. future events .-> Sink["Disabled event sink"]
   Sink -. future export .-> Bronze[("Databricks Bronze")]
   Bronze -. normalize .-> Silver[("Silver traces")]
-  Silver -. evaluate independently .-> Evaluation["evaluation/"]
+  Silver -. independent evaluation .-> Evaluation["evaluation/"]
   Evaluation -. results .-> Gold[("Gold metrics")]
-  Sink -. future traces .-> MLflow["MLflow"]
-  Gold -. future dashboards .-> Web
+  Sink -. future tracing .-> MLflow["MLflow"]
 ```
 
-The gateway is a model interface, not a tool execution router. Future orchestrator
-tools call simulators over HTTP. The gateway never reaches directly into service fixtures.
+## Data ownership
 
-## Runtime boundaries
+Each simulator is a separate distribution, process, and Docker container. Its repository uses
+only its own schema. The orchestrator reads/writes cases and calls simulators through HTTP.
+There are no cross-service SQL joins or foreign keys, and no direct frontend database access.
+Documents owns its patient-registration table, allowing it to distinguish an unregistered patient
+from a registered patient with no documents without reading EHR tables.
 
-- **Web:** navigation and status only. Server-side HTTP fetch with a five-second deadline,
-  no-store caching, and explicit offline UI. A refresh control gets a new status snapshot.
-- **Orchestrator:** app factory, dependency liveness checks, PostgreSQL connection boundary,
-  AI settings/factory, optional integration settings. Checks run concurrently and have deadlines.
-- **Simulators:** separate FastAPI distributions and processes/containers. Every service owns
-  its domain endpoint and generated OpenAPI documentation.
-- **Shared models:** small Pydantic value contracts, not persistence entities. Python workspace
-  imports keep schemas consistent. Frontend status types are generated from OpenAPI.
-- **AI gateway:** abstract asynchronous text and structured generation. The deterministic mock
-  validates caller-supplied fixture data against a Pydantic schema. Remote provider selection
-  fails explicitly through the factory; status reports the unsupported adapter.
-- **Evaluation:** a separate directory with no dependency from orchestration to evaluator code.
-- **Analytics boundary:** a protocol and a disabled sink. Merely supplying credentials does
-  not enable exports or imply verified connectivity.
+`packages/shared-models` contains Pydantic HTTP/value contracts, not ORM entities. SQL row storage
+and migration definitions live with their owning service. `packages/lab-storage` provides only
+connection lifetime, transaction handling, and safe database errors. There is no general ORM.
+Runtime connections accept standard `DATABASE_URL` DSNs and close after each operation. Connection,
+statement, and total-operation deadlines bound failures. A future pool can be added when needed.
 
-## Data and persistence
+One development role has access to the whole local database. Schema ownership is a code boundary,
+not privilege isolation. Separate grants/roles are deferred. See [ADR 0005](decisions/0005-service-owned-persistence.md).
 
-Postgres is reserved for operational state. The current database adapter only connects
-and executes `SELECT 1`; no domain tables are created and no shared objects are persisted.
-A standard DSN allows a future hosted database and required TLS settings without redesign.
+## Explicit administration
 
-The EHR responds with a fixed synthetic identity for valid `syn-` IDs. Eligibility stays
-`unknown`. Document metadata is a placeholder. Communications logs the requested JSON
-message and returns a receipt; delivery is always false. Logs are not a durable message store.
+`python -m scripts.manage_data` applies versioned SQL migrations, seeds fixtures, reports counts,
+and performs guarded reset. Only this developer administration layer touches multiple schemas.
+No fixture-management or destructive reset endpoint is exposed.
 
-Shared schemas cover patients, cases, runs, tool calls, and evaluation results.
-UUIDs identify records; timestamps for domain execution use timezone-aware datetimes.
-Unknown tool success/evaluation pass values remain null rather than implying success.
+Each schema tracks applied migration filenames, checksums, and timestamps. Migration application
+is explicit, ordered, transactionally committed, and rejects changed applied files. The
+`lab_control.environment` marker identifies the project, database name, and local synthetic purpose.
+Seed is repeatable, compares existing IDs, and rolls back on conflicts rather than overwriting.
 
-## Deterministic logic, reasoning, and human review
+Reset validates its target before connecting, requires explicit flags, checks the marker,
+locks owned tables before detecting developer records, and truncates/reseeds in one transaction.
+It never uses CASCADE. Administrative commands use an advisory lock to coordinate with each other.
+Fixture version `synthetic-v1` describes fixed invented records. See [fixtures](../fixtures/README.md)
+and [ADR 0006](decisions/0006-fixtures-reset-and-message-idempotency.md).
 
-Future deterministic code will own state transitions, permissions, input validation,
-tool dispatch, deadlines, and approval gates. LLM reasoning will sit behind the gateway
-and propose actions or structured outputs. A proposal is not authorization to execute.
+## HTTP operations and failures
 
-Cases and runs reserve `awaiting_human`. A later milestone must add durable review requests,
-reviewer decisions, an audit trail, and explicit resume semantics. Execution must pause
-before a gated side effect. No such workflow or enforcement is claimed in this foundation.
+The orchestrator offers case list/create/get/context plus manual eligibility and message actions.
+Creating a case first confirms its patient through EHR HTTP. Cases use UUIDs, aware timestamps,
+and the existing status enum. Eligibility and message actions do not change case status.
 
-## Readiness and failure semantics
+Simulator calls validate both response structure and returned identities. Calls have finite
+HTTP/operation timeouts and bounded concurrency. There is no write retry or autonomous loop.
+Missing records return 404, validation errors 422, conflicting request IDs 409, unavailable
+simulators 503, timeouts 504, and malformed simulator responses 502.
 
-`/health` reports process liveness without external dependencies.
-`/system/status` returns per-component health and aggregate `healthy`/`degraded` at HTTP 200.
-Database and simulator failures degrade status; the API remains available to explain them.
-Malformed health responses and mismatched service identities count as unavailable.
-Exception details/credentials are not returned. Optional disabled integrations are neutral.
+Context reads preserve partial results: patient and documents have explicit available/not-found/
+unavailable statuses. An empty document list is valid only for a registered patient; unavailable
+results contain null. Eligibility is an authored eligible/ineligible/unknown value. No fixture
+means unknown with a null fixture version. It never implies PA approval.
 
-Compose starts the orchestrator after Postgres and simulators pass health checks.
-This startup ordering does not provide runtime recovery; the status endpoint detects later failures.
+Messages are stored with unique request UUIDs. Replaying identical content returns the same
+receipt; conflicting content returns 409. PostgreSQL arbitrates concurrent duplicate requests.
+A timeout can happen after a successful commit, so callers retain and reuse the request UUID.
+`delivered=false`, `synthetic=true`, and the synthetic channel are enforced in storage and models.
+There is no delivery SDK or message-body logging.
 
-## Local runtime and extension policy
+## Frontend
 
-One uv workspace and lockfile manage Python dependencies. Docker installs only the selected
-service and its workspace dependencies into a non-root runtime using a shared Dockerfile.
-The separate npm workspace keeps frontend development simple. Containers use image-native
-architecture; no amd64 emulation is forced on Apple Silicon.
+The shell/navigation remain. Cases list and detail components fetch typed API data, show loading,
+empty and failure states, and expose explicit actions with pending feedback. Labels, focus rings,
+keyboard access, and responsive layouts remain visible. No agent metrics are invented.
 
-No broker, service mesh, agent framework, ORM, migration system, authentication stack,
-or cloud deployment is introduced yet. Add these only when a concrete milestone needs them.
+Next.js forwards a narrow set of case operations to the server-only `ORCHESTRATOR_URL`; it rejects
+unrelated paths, cross-origin writes, and oversized bodies. Host headers preserve the actual browser
+origin because NextURL normalizes loopback IPs to localhost. Response caching is disabled.
+Generated OpenAPI TypeScript contracts and CI drift checks keep Python and frontend shapes aligned.
+
+The message form disables pending/successful submissions and retains the request UUID for an
+unchanged retry within the mounted page. A page reload clears that client state, not the stored
+message. Receipt retrieval is available by API; a message history UI is deferred.
+
+## Health, AI, and analytics boundaries
+
+`/health` is liveness. Orchestrator `/system/status` concurrently checks all simulators and
+Postgres connectivity, returning actual component states and aggregate healthy/degraded at HTTP 200.
+It is not a migration-readiness check. Failed domain queries safely explain missing initialization.
+
+The gateway remains an interface and deterministic local mock; case operations do not call it.
+Remote adapters are unimplemented. The analytics sink is disabled and stores/exports nothing.
+Supplying optional credentials does not imply a successful connection or enable cloud integrations.
+Evaluation imports remain separate from execution. Future deterministic code will own state
+transitions and permissions; model proposals will not constitute authorization.
+
+## Local runtime and tests
+
+Compose runs PostgreSQL and five non-root API containers with native ARM64 images. Next.js runs
+separately through npm and uses Webpack. No broker, agent framework, cloud deployment, authentication,
+or extra storage engine is introduced.
+
+Integration tests create a unique disposable database and five real subprocess APIs on temporary
+ports. Browser tests add a separate production frontend built into `.next-verification`. Tests never
+reset the active lab database. Process and database cleanup target only resources created by the
+runner. Docker builds and Compose checks independently verify packaged distributions and service DNS.

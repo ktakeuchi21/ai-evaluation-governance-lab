@@ -1,6 +1,11 @@
 # Ports are loopback-only. No fixed container names, so project names can isolate checkouts.
 x-python: &python
   init: true
+  environment:
+    DATABASE_URL: ${DATABASE_URL:-postgresql://lab:lab_local_only@postgres:5432/lab}
+  depends_on:
+    postgres:
+      condition: service_healthy
   healthcheck:
     test:
       [

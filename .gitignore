@@ -23,3 +23,6 @@ build/
 *.log
 test-results/
 playwright-report/
+
+.next-*/
+output/playwright/

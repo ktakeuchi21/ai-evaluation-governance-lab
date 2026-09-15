@@ -9,5 +9,6 @@ nextEnv.loadEnvConfig(
 
 const nextConfig = {
   poweredByHeader: false,
+  distDir: process.env.NEXT_BUILD_DIR || ".next",
 };
 export default nextConfig;

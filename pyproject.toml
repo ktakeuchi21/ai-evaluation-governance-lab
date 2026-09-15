@@ -3,7 +3,7 @@ name = "ai-evaluation-governance-lab"
 version = "0.1.0"
 description = "Synthetic-only AI evaluation and governance foundation"
 requires-python = ">=3.13,<3.14"
-dependencies = ["lab-orchestrator", "lab-payer-simulator", "lab-ehr-simulator", "lab-document-simulator", "lab-communications-simulator", "lab-shared-models", "lab-ai-gateway"]
+dependencies = ["lab-orchestrator", "lab-payer-simulator", "lab-ehr-simulator", "lab-document-simulator", "lab-communications-simulator", "lab-shared-models", "lab-ai-gateway", "lab-storage"]
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.12,<1", "mypy>=1.16,<2", "pre-commit>=4,<5"]
@@ -22,9 +22,11 @@ lab-document-simulator = { workspace = true }
 lab-communications-simulator = { workspace = true }
 lab-shared-models = { workspace = true }
 lab-ai-gateway = { workspace = true }
+lab-storage = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-m 'not integration'"
 asyncio_mode = "auto"
 markers = ["integration: requires running services and PostgreSQL"]

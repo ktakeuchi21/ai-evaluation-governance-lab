@@ -1,37 +1,28 @@
-from typing import Literal
+from fastapi import FastAPI, HTTPException
+from lab_storage.database import Database, register_database_errors
+from shared_models.domain import HealthResponse, SyntheticId
+from shared_models.workspace import DocumentList
 
-from fastapi import FastAPI
-from shared_models.domain import Contract, HealthResponse, SyntheticId
-
-app = FastAPI(
-    title="Document simulator",
-    version="0.1.0",
-    description="Synthetic-only placeholder. No production integration.",
-)
+from document_simulator.repository import DocumentRepository
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health() -> HealthResponse:
-    return HealthResponse(service="document-simulator")
+def create_app(database: Database | None = None) -> FastAPI:
+    app = FastAPI(title="Synthetic document simulator", version="0.2.0")
+    app.state.repository = DocumentRepository(database or Database())
+    register_database_errors(app)
+
+    @app.get("/health", response_model=HealthResponse)
+    async def health() -> HealthResponse:
+        return HealthResponse(service="document-simulator")
+
+    @app.get("/patients/{patient_id}/documents", response_model=DocumentList)
+    async def domain(patient_id: SyntheticId) -> DocumentList:
+        result: DocumentList | None = await app.state.repository.get(patient_id)
+        if result is None:
+            raise HTTPException(404, "Patient is not registered in the document simulator.")
+        return result
+
+    return app
 
 
-class Document(Contract):
-    document_id: str
-    title: str
-    status: Literal["placeholder"] = "placeholder"
-
-
-class DocumentList(Contract):
-    patient_id: SyntheticId
-    synthetic: Literal[True] = True
-    documents: list[Document]
-
-
-@app.get("/patients/{patient_id}/documents", response_model=DocumentList)
-async def documents(patient_id: SyntheticId) -> DocumentList:
-    return DocumentList(
-        patient_id=patient_id,
-        documents=[
-            Document(document_id="syn-document-001", title="Synthetic referral placeholder")
-        ],
-    )
+app = create_app()
