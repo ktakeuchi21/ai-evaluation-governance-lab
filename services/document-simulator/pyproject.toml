@@ -1,0 +1,15 @@
+[project]
+name = "lab-document-simulator"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["fastapi>=0.115,<1","uvicorn>=0.34,<1","lab-shared-models"]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/document_simulator"]
+
+[tool.uv.sources]
+lab-shared-models = { workspace = true }

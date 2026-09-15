@@ -1,0 +1,19 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Python lint
+        entry: uv run --locked ruff check
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: Python format
+        entry: uv run --locked ruff format --check
+        language: system
+        types: [python]
+      - id: prettier
+        name: Web and documentation format
+        entry: npm exec -- prettier --check
+        language: system
+        types_or: [javascript, jsx, ts, tsx, json, yaml, markdown, css]
+        exclude: ^(package-lock.json|apps/web/src/lib/schema.d.ts)$

@@ -1,0 +1,143 @@
+# Ports are loopback-only. No fixed container names, so project names can isolate checkouts.
+x-python: &python
+  init: true
+  healthcheck:
+    test:
+      [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+      ]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+    start_period: 10s
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lab_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-lab}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  payer-simulator:
+    <<: *python
+    build:
+      context: .
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args:
+        SERVICE_PACKAGE: lab-payer-simulator
+    command:
+      [
+        "uvicorn",
+        "payer_simulator.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+    ports:
+      - "127.0.0.1:${PAYER_PORT:-8001}:8000"
+
+  ehr-simulator:
+    <<: *python
+    build:
+      context: .
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args:
+        SERVICE_PACKAGE: lab-ehr-simulator
+    command:
+      [
+        "uvicorn",
+        "ehr_simulator.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+    ports:
+      - "127.0.0.1:${EHR_PORT:-8002}:8000"
+
+  document-simulator:
+    <<: *python
+    build:
+      context: .
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args:
+        SERVICE_PACKAGE: lab-document-simulator
+    command:
+      [
+        "uvicorn",
+        "document_simulator.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+    ports:
+      - "127.0.0.1:${DOCUMENT_PORT:-8003}:8000"
+
+  communications-simulator:
+    <<: *python
+    build:
+      context: .
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args:
+        SERVICE_PACKAGE: lab-communications-simulator
+    command:
+      [
+        "uvicorn",
+        "communications_simulator.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+    ports:
+      - "127.0.0.1:${COMMUNICATIONS_PORT:-8004}:8000"
+
+  orchestrator:
+    <<: *python
+    build:
+      context: .
+      dockerfile: infrastructure/docker/python.Dockerfile
+      args:
+        SERVICE_PACKAGE: lab-orchestrator
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://lab:lab_local_only@postgres:5432/lab}
+      PAYER_SERVICE_URL: ${PAYER_SERVICE_URL:-http://payer-simulator:8000}
+      EHR_SERVICE_URL: ${EHR_SERVICE_URL:-http://ehr-simulator:8000}
+      DOCUMENT_SERVICE_URL: ${DOCUMENT_SERVICE_URL:-http://document-simulator:8000}
+      COMMUNICATIONS_SERVICE_URL: ${COMMUNICATIONS_SERVICE_URL:-http://communications-simulator:8000}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_MODEL: ${AI_MODEL:-mock-v1}
+      DATABRICKS_HOST: ${DATABRICKS_HOST:-}
+      DATABRICKS_TOKEN: ${DATABRICKS_TOKEN:-}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-}
+    ports:
+      - "127.0.0.1:${ORCHESTRATOR_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      payer-simulator:
+        condition: service_healthy
+      ehr-simulator:
+        condition: service_healthy
+      document-simulator:
+        condition: service_healthy
+      communications-simulator:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

@@ -1,0 +1,45 @@
+[project]
+name = "ai-evaluation-governance-lab"
+version = "0.1.0"
+description = "Synthetic-only AI evaluation and governance foundation"
+requires-python = ">=3.13,<3.14"
+dependencies = ["lab-orchestrator", "lab-payer-simulator", "lab-ehr-simulator", "lab-document-simulator", "lab-communications-simulator", "lab-shared-models", "lab-ai-gateway"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.12,<1", "mypy>=1.16,<2", "pre-commit>=4,<5"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["services/*", "packages/*"]
+
+[tool.uv.sources]
+lab-orchestrator = { workspace = true }
+lab-payer-simulator = { workspace = true }
+lab-ehr-simulator = { workspace = true }
+lab-document-simulator = { workspace = true }
+lab-communications-simulator = { workspace = true }
+lab-shared-models = { workspace = true }
+lab-ai-gateway = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration'"
+asyncio_mode = "auto"
+markers = ["integration: requires running services and PostgreSQL"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = [".tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["packages", "services", "tests", "scripts"]
+exclude = [".venv", ".tools"]

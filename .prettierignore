@@ -1,0 +1,10 @@
+package-lock.json
+uv.lock
+.venv/
+.tools/
+.cache/
+**/.next/
+**/node_modules/
+**/next-env.d.ts
+**/*.egg-info/
+**/schema.d.ts
