@@ -29,9 +29,6 @@ export default function RootLayout({
             <Link href="/" className="text-lg font-semibold tracking-tight">
               AI Evaluation & Governance Lab
             </Link>
-            <span className="rounded-md border border-slate-300 px-3 py-1 text-xs font-semibold uppercase tracking-wider">
-              Synthetic data only
-            </span>
           </div>
           <Navigation />
         </header>
