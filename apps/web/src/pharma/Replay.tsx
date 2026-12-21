@@ -397,7 +397,7 @@ function ReplayCase({
           {scenario.domain === "patient" && (
             <a
               className="rp-small-link rp-pathway"
-              href="https://kaitakeuchi.com/projects/pathway/#workspace"
+              href="https://kaitakeuchi.com/projects/pathway/#scenario/alder"
               target="_blank"
               rel="noopener noreferrer"
             >

@@ -1,6 +1,6 @@
 # Pharma lab
 
-[Open the lab](https://kaitakeuchi.com/projects/pharma-lab/) · [Case study](https://kaitakeuchi.com/projects/ai-evaluation-governance-lab/) · [Pathway](https://kaitakeuchi.com/projects/pathway/)
+[Open the lab](https://kaitakeuchi.com/projects/pharma-lab/) · [Case study](https://kaitakeuchi.com/projects/ai-evaluation-governance-lab/) · [Pathway](https://kaitakeuchi.com/projects/pathway/#scenario/alder)
 
 ## Run locally
 
