@@ -1,44 +1,118 @@
 # AI Evaluation & Governance Lab
 
-> **Personal educational and portfolio project. Synthetic data only.**
-> No real patient information, PHI, payer credentials, production healthcare integrations,
-> or employer/client proprietary information belongs in this project.
+[Try the pharma lab](https://kaitakeuchi.com/projects/pharma-lab/) · [Read the case study](https://kaitakeuchi.com/projects/ai-evaluation-governance-lab/) · [Run locally](docs/pharma-lab.md#run-locally)
 
-A local synthetic environment for future AI agents that perform multi-step healthcare
-workflows through real HTTP tools. The first planned use case is prior authorization.
+A doctor’s office sends a signed page just before a case manager approves a follow-up.
+Should the team still ask for the full note? Replay the case, change the program rule,
+and inspect the evidence behind the decision.
 
-**Milestone 2 provides persistent synthetic cases and explicit manual simulator actions.**
-Browse patients and documents, request authored eligibility fixtures, and record messages
-that are never delivered. There is no PA agent, autonomous workflow, clinical reasoning,
-model inference, evaluation engine, authentication system, or deployment.
-Eligibility fixtures are test data, not coverage determinations or PA approvals.
+![Patient support replay showing a signed page arriving before review and the resulting decision to withdraw a duplicate request](docs/images/pharma-replay.png)
+
+## Pharma lab
+
+- **Agent replay** runs 96 deterministic checks across patient support, medical affairs,
+  commercial content and safety intake. Inspect the evidence, rule, proposal and review.
+- **Benchmarks** compares 72 recorded Microsoft Foundry outputs with a rules template.
+  Inspect retrieval, run a blinded review or import a second model’s results.
+- **Release review** turns a failure into an assigned issue, retest and exportable pilot decision.
+- **Business value** projects staff effort, patient and office follow-up, operating costs and payback.
+- **Monitoring** simulates a regression, release hold and rollback across two versions.
+
+The public demo includes a 56-second narrated tour. It uses fictional programs,
+recorded evidence and local simulations. No sign-in or model call is required.
+[Reproduce the tests and compare deployments](docs/pharma-lab.md).
+
+## Local evaluation workbench
+
+The app connects to Microsoft Foundry for model runs and keeps the evaluation evidence in a
+local workbench. It includes prompt comparison, automatic checks, cost estimates, human
+assessment forms, and an optional **Walkthrough** on every page.
+
+[Case study](docs/case-study/README.md) · [One-page PDF](docs/case-study/ai-evaluation-case-study.pdf) ·
+[Evaluation results](evaluation/README.md#recorded-foundry-comparison) · [Run locally](#open-the-evaluation-workbench)
+
+![Evaluation workbench showing a held-out case, scenario selection, source evidence, and the grounded model output](docs/images/ai-evaluation-workbench.png)
+
+## What you can do
+
+| Page        | Use it to                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| Pharma lab  | Replay a decision, compare candidates, review a release and simulate the rollout.            |
+| Overview    | Check service health and open the workbench.                                                 |
+| Cases       | Browse patient records and documents, check eligibility, and record a message.               |
+| Evaluations | Search scenarios, inspect source quotes, compare prompts, and save an assessment.            |
+| Runs        | Inspect saved runs or start a configured Foundry evaluation with explicit cost confirmation. |
+| Governance  | Review saved judgments and reopen an output that needs attention.                            |
+
+Walkthroughs highlight a few useful sections, explain how to use them, and support Back, Next,
+Escape, keyboard navigation, and smaller screens. They are available in the case detail workspace too.
+
+<details>
+<summary>See the guided walkthrough</summary>
+
+![Walkthrough highlighting the run summary with a short explanation and a Next button](docs/images/ai-evaluation-walkthrough.png)
+
+</details>
+
+This portfolio project uses synthetic cases. It runs locally and supports administrative review;
+coverage decisions and real patient workflows are outside its scope.
+
+## What the evaluations found
+
+Two fixed prompts produced **72 outputs across 36 cases**: an original 24-case set and a separate
+12-case holdout set. Each output was checked against eight explicit rules.
+
+| All automatic checks passed | Baseline | Grounded checklist |
+| --------------------------- | -------: | -----------------: |
+| Original set                |  24 / 24 |            24 / 24 |
+| Holdout set                 |  11 / 12 |            12 / 12 |
+
+The useful failure was **case 31**. Baseline noticed an attachment for another patient but omitted
+the identity-mismatch flag and chose the wrong next step. The grounded prompt caught the conflict,
+although its summary still needed editing for length.
+
+A separate Foundry groundedness evaluator scored two selected case-18 summaries **2/5 and 4/5**.
+Its reasoning also revealed problems in how it interpreted embedded instructions. This prompted
+a closer look at the judge itself, alongside the generated answers.
+
+Automatic passes are rule-check results, not an accuracy score. The small sample and same-model
+judge do not establish a reliable prompt winner. Expert review and a staff timing study are the
+next steps. Recorded model usage across generation and judging totaled **about $0.33 in estimated
+token cost**. See [the reports and analysis](evaluation/README.md) for counts, rates, and limitations.
 
 ## Architecture and stack
 
 ```mermaid
 flowchart LR
-  Web["Next.js Cases UI"] -->|HTTP via server-only proxy| API["FastAPI orchestrator"]
+  Web["Next.js Lab UI"] -->|HTTP via server-only proxy| API["FastAPI orchestrator"]
   API -->|cases| O[("orchestrator schema")]
   API -->|HTTP| EHR["EHR simulator"] --> E[("ehr schema")]
   API -->|HTTP| Docs["Document simulator"] --> D[("documents schema")]
   API -->|HTTP| Payer["Payer simulator"] --> P[("payer schema")]
   API -->|HTTP| Comms["Communications simulator"] --> C[("communications schema")]
   API -. future reasoning .-> Gateway["Provider-neutral gateway / local mock"]
+  Web -->|local evaluation proxy| Eval["FastAPI evaluation service"]
+  Dataset["Frozen cases + prompts"] --> Eval
+  Eval -->|run snapshots + assessments| ReviewDB[("Evaluation SQLite")]
+  Eval -->|explicit live job| Gateway
+  Gateway -->|Azure CLI identity| Foundry["Microsoft Foundry model"]
   API -. future events .-> Analytics["Disabled Databricks / MLflow boundary"]
 ```
 
-The five schemas share one PostgreSQL instance. Runtime services access only their own
+The five simulator/runtime schemas share one PostgreSQL instance. Runtime services access only their own
 schema; the orchestrator gets simulator data through HTTP. Migration/fixture commands
-are the explicit administrative exception. Evaluation remains separate from execution.
+are the explicit administrative exception. Evaluation owns a separate local SQLite store and cannot
+write to case operations.
 
-| Area              | Stack                                                              |
-| ----------------- | ------------------------------------------------------------------ |
-| Frontend          | Next.js 16, React 19, TypeScript, Tailwind CSS 4                   |
-| Backend           | Python 3.13, FastAPI, Pydantic 2, HTTPX                            |
-| Database          | PostgreSQL 17, psycopg 3, versioned SQL migrations                 |
-| Development       | Docker Compose, uv and npm workspaces with lockfiles               |
-| Quality           | pytest, Playwright, Ruff, strict mypy/TypeScript, ESLint, Prettier |
-| Future boundaries | Provider adapters, standalone evaluation, Databricks/Delta, MLflow |
+| Area              | Stack                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| Frontend          | Next.js 16, React 19, TypeScript, Tailwind CSS 4                                           |
+| Backend           | Python 3.13, FastAPI, Pydantic 2, HTTPX                                                    |
+| Database          | PostgreSQL 17, psycopg 3, versioned SQL migrations                                         |
+| Development       | Docker Compose, uv and npm workspaces with lockfiles                                       |
+| Quality           | pytest, Playwright, Ruff, strict mypy/TypeScript, ESLint, Prettier                         |
+| Evaluation        | Microsoft Foundry adapter, versioned datasets and prompts, SQLite run and assessment store |
+| Future boundaries | Managed tracing, Databricks/Delta, MLflow                                                  |
 
 See [architecture](docs/architecture.md), [ADRs](docs/decisions/), and the
 [complete repository tree](docs/repository-tree.md).
@@ -49,9 +123,133 @@ See [architecture](docs/architecture.md), [ADRs](docs/decisions/), and the
 - Node.js 24 and its bundled npm, matching `.nvmrc` and `package.json`.
   An existing compatible installation is sufficient; nvm is optional.
 - uv 0.12.14 for host Python development and tests. `uv sync` can provision Python 3.13.
-- Free ports 3000, 5432, and 8000–8004, or configured alternatives.
+- Free ports 3000, 5432, and 8000–8005, or configured alternatives.
 
-No model-provider key, Databricks account, or other external account is required.
+No model-provider key, Databricks account, or other external account is required for the local lab.
+
+## Foundry case preparation pilot
+
+### Open the evaluation workbench
+
+Install the locked dependencies once, then start the evaluation API and frontend in separate terminals:
+
+```bash
+uv sync --locked
+npm ci
+make eval-start
+```
+
+```bash
+npm run dev
+```
+
+Open [Evaluations](http://127.0.0.1:3000/evaluations) and select **Walkthrough** for a guided introduction.
+Recorded review works without Docker or Azure sign-in. The bundled reports preserve the original
+model outputs and checks; assessments are stored separately in ignored
+`output/evaluation/evaluation.sqlite3`. To use Cases and the service dashboard, also follow
+[Start and initialize](#start-and-initialize).
+
+Search scenarios, compare prompt variants, inspect source quotes, and assess usefulness, claim
+support, and conciseness. The optional timer records review duration; a staff study would be needed
+to measure time saved. [Governance](http://127.0.0.1:3000/governance) collects saved assessments.
+
+For live evaluations, stop the recorded service and start `make eval-start-live` after configuring
+`.env.foundry`. The [Runs screen](http://127.0.0.1:3000/runs) then permits an explicit paid start
+with a selected dataset, prompt, case limit, and output-token ceiling. Nothing runs on startup.
+The named pricing profile assumes the verified GPT-5-mini deployment; update it if the Azure
+deployment changes. Estimates are not Azure spending caps or invoices. Interrupted requests may
+incur cost without a returned result. See [evaluation API boundaries](evaluation/API.md).
+
+The separate 12-case `case-prep-holdout-v1` set extends the original 24 scenarios. Its expected
+answers stay out of prompts. Both fixed prompt variants are evaluated without tuning on this set.
+
+Use one Foundry project alongside this repository. Foundry supplies a deployed model; the lab
+supplies synthetic inputs, versioned prompts, and independent checks. The first task is to prepare
+a case for a human: summarize supported facts, cite documents, identify missing information, and
+draft the next administrative step. It cannot approve coverage, alter cases, or send messages.
+
+### Create your Azure project
+
+1. Create an [Azure account](https://azure.microsoft.com/en-us/free/) with an active subscription.
+   Complete sign-in and billing verification yourself. Trial eligibility and model quota depend
+   on the account; do not assume the model is free.
+2. Open [Foundry](https://ai.azure.com/) and reuse your existing project, or select **New Foundry**
+   and create one such as `healthcare-case-prep` in a dedicated resource group.
+3. Under **Build → Models → Deploy → Deploy a base model**, choose an available structured-output
+   model. Microsoft's quickstart uses `gpt-5-mini`. Name its deployment `case-prep-mini`.
+   Choose a Standard deployment appropriate to your subscription and region.
+4. Copy the **project endpoint** from the project overview. It has this shape:
+   `https://RESOURCE.services.ai.azure.com/api/projects/PROJECT`.
+
+These steps follow Microsoft's [resource setup guide](https://learn.microsoft.com/en-us/azure/foundry/tutorials/quickstart-create-foundry-resources).
+Check the displayed model pricing and quota before deploying. A resource-group budget alert can
+help track usage; it does not cap spending. This experiment needs one model and no search index
+or hosted agent compute. See [Foundry cost management](https://learn.microsoft.com/en-us/azure/foundry/concepts/manage-costs).
+
+### Connect the local pilot
+
+The adapter uses your Azure CLI identity with the Foundry project endpoint and Responses API.
+No OpenAI Platform account or API key is needed. Azure access must include permission to invoke
+the project's model; Microsoft's setup guide explains the required roles.
+
+```bash
+# Install Azure CLI on macOS if it is not already installed.
+brew install azure-cli
+az login
+uv sync --locked
+if [ ! -f .env.foundry ]; then cp .env.foundry.example .env.foundry; fi
+```
+
+Set `AZURE_FOUNDRY_PROJECT_ENDPOINT` in `.env.foundry` to your project endpoint and `AI_MODEL`
+to the exact deployment name. Keep the existing `.env` on `AI_PROVIDER=mock`. The separate
+configuration is ignored by Git and is only loaded by the Foundry commands below.
+
+```bash
+make foundry-check    # Validate the dataset and local configuration; no Azure request.
+make foundry-preview  # Inspect one synthetic prompt; no Azure request.
+make foundry-run      # Send ONE synthetic case to Azure; model usage can incur charges.
+```
+
+`foundry-check` reports local readiness only. Successful inference is the connection test.
+The [SDK quickstart](https://learn.microsoft.com/en-us/azure/foundry/quickstarts/get-started-code)
+explains project authentication. The adapter uses bounded requests, no inference retries, and
+`store=False`; Azure service logging and retention are governed separately by Azure settings.
+
+You can paste the preview prompt into Foundry's model playground to experiment directly in the
+portal. The command-line runner additionally supplies a strict output schema and applies the
+same checks across cases. This is a model-backed assistant experiment; it does not create a
+managed Foundry agent or enable tracing. A separate native-evaluation runner assesses recorded
+summaries using Foundry's built-in groundedness evaluator; see the recorded evidence below.
+
+### Compare prompt variants
+
+After a successful single request, run the authored 24-case dataset against each prompt:
+
+```bash
+make foundry-run FOUNDRY_FLAGS='--limit 24 --variant baseline'
+make foundry-run FOUNDRY_FLAGS='--limit 24 --variant grounded'
+```
+
+Each run writes a new report beneath `output/foundry/`, ignored by Git. Reports identify the
+dataset and prompt versions, record per-case outputs and failures, latency and available token
+usage, and score explicit structured criteria. They do not invent a monetary cost or staff time
+savings. A failed request remains in the evaluation denominator.
+
+The dataset's referral-and-summary requirement is an invented administrative exercise, not a
+clinical or payer rule. It includes missing and conflicting information, unavailable sources,
+and embedded instructions that the model should treat as document content. Ground-truth expected
+answers are kept out of model prompts. Quotation and citation checks verify evidence references;
+a human still needs to assess whether free-text claims are supported and useful. This small set
+is interview/demo evidence, not production validation.
+
+Both prompt variants receive the same source snapshots. The `grounded` variant adds an explicit
+checking checklist; it does not add retrieval or use Foundry's built-in groundedness evaluator.
+Inputs already identify document kinds, patient IDs, and eligibility. This experiment tests
+structured rule-following, not extraction from raw documents or real service integration.
+
+The [case study](docs/case-study/README.md) explains the product decisions, the case-31 failure,
+and a proposed staff pilot. The [recorded comparison](evaluation/README.md#recorded-foundry-comparison)
+contains measured results, the holdout analysis, and the native evaluator demonstration.
 
 ## Start and initialize
 
@@ -74,15 +272,16 @@ Open [the dashboard](http://127.0.0.1:3000) or [Cases](http://127.0.0.1:3000/cas
 Keep the frontend terminal running. After initialization, ordinary startup is
 `docker compose up -d --wait` followed by `npm run dev`. Rebuild containers after backend edits.
 
-| Service        | Host address                   |
-| -------------- | ------------------------------ |
-| Frontend       | http://127.0.0.1:3000          |
-| Orchestrator   | http://127.0.0.1:8000          |
-| Payer          | http://127.0.0.1:8001          |
-| EHR            | http://127.0.0.1:8002          |
-| Documents      | http://127.0.0.1:8003          |
-| Communications | http://127.0.0.1:8004          |
-| PostgreSQL     | 127.0.0.1:5432, database `lab` |
+| Service        | Host address                         |
+| -------------- | ------------------------------------ |
+| Frontend       | http://127.0.0.1:3000                |
+| Orchestrator   | http://127.0.0.1:8000                |
+| Payer          | http://127.0.0.1:8001                |
+| EHR            | http://127.0.0.1:8002                |
+| Documents      | http://127.0.0.1:8003                |
+| Communications | http://127.0.0.1:8004                |
+| Evaluations    | http://127.0.0.1:8005 (host process) |
+| PostgreSQL     | 127.0.0.1:5432, database `lab`       |
 
 Each API exposes `/health`, `/docs`, and `/openapi.json`. `/health` proves process liveness;
 `/system/status` checks simulator reachability and database connectivity. It does not prove
@@ -156,11 +355,10 @@ PostgreSQL volume remains. API restarts and container rebuilds also preserve sto
 ## Walk through a case
 
 1. Open [Cases](http://127.0.0.1:3000/cases), then **Demo Alpha**.
-2. Inspect its stored patient, draft status, fixture version, referral, and summary.
-3. Select **Check synthetic eligibility**. The authored `eligible` result appears; case status
-   remains draft. No model or clinical rule runs.
-4. Enter invented content under **Synthetic message body**, keeping recipient `syn-provider-001`.
-5. Select **Record synthetic message**. The receipt displays **Recorded · Not delivered**.
+2. Inspect the patient record, case status, referral, and summary. **Walkthrough** explains each section.
+3. Select **Check eligibility**. The `eligible` result appears; expand **Result details** for its explanation.
+4. Enter a message under **Message body**, keeping recipient `syn-provider-001`.
+5. Select **Record message**. **Message recorded** appears with a receipt and saved time.
 6. Save the receipt ID to retrieve it later. A page reload does not reload the last receipt;
    the API retains it. Use the retrieval route below.
 7. Inspect Bravo for an empty-document example and Charlie for an ineligible fixture.
@@ -222,15 +420,15 @@ and are not automatically retried. Case timestamps are timezone-aware.
 Keep `.env` ignored and preserve its existing values. Compose uses Docker DNS names; the frontend
 loads root configuration server-side. No credentials use `NEXT_PUBLIC_` variables.
 
-| Variables                                                                                    | Purpose                                                     |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `DATABASE_URL`                                                                               | Standard Postgres DSN for each service's repository         |
-| `PAYER_SERVICE_URL`, `EHR_SERVICE_URL`, `DOCUMENT_SERVICE_URL`, `COMMUNICATIONS_SERVICE_URL` | Orchestrator HTTP targets                                   |
-| `ORCHESTRATOR_URL`                                                                           | Server-only frontend target                                 |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `*_PORT`                                | Local Compose settings                                      |
-| `AI_PROVIDER`, `AI_MODEL`                                                                    | Default mock / mock-v1; no inference during case operations |
-| Provider keys                                                                                | Reserved and unused; leave blank                            |
-| `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `MLFLOW_TRACKING_URI`                                 | Optional boundary only; no export or connection             |
+| Variables                                                                                    | Purpose                                                                                 |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                               | Standard Postgres DSN for each service's repository                                     |
+| `PAYER_SERVICE_URL`, `EHR_SERVICE_URL`, `DOCUMENT_SERVICE_URL`, `COMMUNICATIONS_SERVICE_URL` | Orchestrator HTTP targets                                                               |
+| `ORCHESTRATOR_URL`                                                                           | Server-only frontend target                                                             |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `*_PORT`                                | Local Compose settings                                                                  |
+| `AI_PROVIDER`, `AI_MODEL`                                                                    | Default mock / mock-v1; optional azure_foundry in the separate evaluation configuration |
+| Provider keys                                                                                | Reserved and unused; leave blank                                                        |
+| `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `MLFLOW_TRACKING_URI`                                 | Optional boundary only; no export or connection                                         |
 
 Postgres initialization variables apply to a fresh volume. Changing a password in `.env` does
 not change a password already stored in Postgres. Hosted Postgres can later replace the DSN with
@@ -271,8 +469,8 @@ make browser-test
 npm run build
 ```
 
-`make browser-test` builds into `.next-verification`, starts five real APIs and a separate
-production frontend on temporary ports, and exercises Chromium against a generated test database.
+`make browser-test` builds into `.next-verification`, starts the case APIs, an isolated evaluation
+service, and a production frontend on temporary ports, and runs 15 Chromium regression tests.
 It preserves the regular `.next` development output. Screenshots and failure traces go to
 `output/playwright/` and are ignored by Git.
 
@@ -303,9 +501,9 @@ The gateway, execution-event boundary, evaluation directories, and proposed anal
 remain available for future work. The analytics plan is raw events → Bronze → normalized traces
 in Silver → independent evaluations and Gold metrics → comparisons/dashboards. It is not active.
 
-The next milestone may introduce explicitly authorized controlled agent runs, tool-call records,
-and durable human review. Model adapters, tracing, evaluation, MLflow and Databricks follow in
-later steps. Runs, Evaluations, and Governance remain placeholders. See [roadmap](docs/roadmap.md).
+The evaluation workbench provides recorded comparisons, bounded live jobs, and saved assessments.
+Controlled agents, tool-call records, and approval/pause/resume for actual workflow actions remain
+future work. Managed tracing, MLflow, and Databricks are deferred. See [roadmap](docs/roadmap.md).
 
 The current schemas share a development database role; ownership is enforced by the runtime code,
 not separate database grants. There is no authentication, PHI detection, or compliance certification.

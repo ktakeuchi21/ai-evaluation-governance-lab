@@ -1,4 +1,30 @@
-# Milestone 2 validation
+# Validation
+
+## Evaluation workbench extension — October 10, 2026 UTC
+
+Validated locally on Apple Silicon macOS. `make check`, `make test`, `make integration`,
+and the production browser runner passed. The 15 Chromium tests include six evaluation flows:
+source comparison, persisted assessment/reload/Governance, recorded-mode inference blocking,
+service-error recovery, mobile layout/export, and proxy request validation. Review tests use a
+disposable SQLite store; they do not populate the real workbench's human assessments.
+
+API tests additionally verify idempotent concurrent starts, one active job, cancellation,
+interrupted-job persistence without replay, process locking, source snapshots, import score
+validation, and loopback/origin/body limits. All five service images rebuilt successfully and
+all six Compose containers became healthy, preserving existing volumes.
+
+The live UI ran both frozen prompts over the 12-case holdout: baseline passed 11/12 automatic
+cases, grounded 12/12, with zero request/schema failures. A separate Foundry-native groundedness
+run completed on two selected saved summaries. See [measured results and limitations](../evaluation/README.md).
+These cloud observations are separate from software tests. Human usefulness and staff time savings
+remain unmeasured. Desktop (1440px) and narrow (390px) layouts were visually checked; this is not
+an accessibility certification or a cross-browser guarantee.
+
+The repository contains pre-existing duplicate Python test files with ` 2` in their filenames.
+Pytest currently discovers those copies; selected test totals therefore include duplicates.
+They were preserved during this task. Local checks are not a remote GitHub Actions result.
+
+## Historical Milestone 2 validation
 
 Validated locally on Apple Silicon macOS on **2026-09-15**. Node.js 24.20.0, Python 3.13.15,
 Docker Engine 29.8.0, Compose 5.5.1, and container PostgreSQL 17.11 were used.

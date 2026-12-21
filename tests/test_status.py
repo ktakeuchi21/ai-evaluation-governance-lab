@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -103,3 +103,26 @@ def test_configured_integrations_are_not_reported_as_connected() -> None:
         assert data["ai_provider"]["status"] == "not_implemented"
         assert data["status"] == "degraded"
         assert "test-token-only" not in result.text
+
+
+def test_foundry_is_disabled_in_web_without_authenticating() -> None:
+    with patch("orchestrator.main.create_provider") as create:
+        app = create_app(
+            configuration(),
+            AISettings(provider="azure_foundry", model="case-prep-mini"),
+            http_transport=httpx.MockTransport(response),
+        )
+        with TestClient(app) as client:
+            app.state.database.ping = AsyncMock()
+            data = client.get("/system/status").json()
+            assert data["ai_provider"] == {
+                "status": "disabled",
+                "detail": (
+                    "Case operations do not invoke models; "
+                    "the evaluation service reports its own connection."
+                ),
+            }
+            assert data["status"] == "degraded"
+            assert client.get("/health").status_code == 200
+            assert app.state.ai_provider is None
+        create.assert_not_called()

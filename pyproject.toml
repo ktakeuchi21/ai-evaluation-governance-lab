@@ -43,5 +43,5 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["packages", "services", "tests", "scripts"]
+files = ["packages", "services", "tests", "scripts", "evaluation"]
 exclude = [".venv", ".tools"]

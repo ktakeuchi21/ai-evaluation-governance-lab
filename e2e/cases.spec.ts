@@ -30,18 +30,16 @@ test("browse a real case, check eligibility, and record a synthetic message", as
   await expect(
     page.getByRole("heading", { name: "Demo Alpha referral" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Check synthetic eligibility" })
-    .click();
+  await page.getByRole("button", { name: "Check eligibility" }).click();
   await expect(page.getByText("eligible", { exact: true })).toBeVisible();
   await expect(page.getByText("draft", { exact: true })).toBeVisible();
+  await page.getByLabel("Message body").fill("Invented browser smoke message.");
   await page
-    .getByLabel("Synthetic message body")
-    .fill("Invented browser smoke message.");
-  await page
-    .getByRole("button", { name: "Record synthetic message", exact: true })
+    .getByRole("button", { name: "Record message", exact: true })
     .click();
-  await expect(page.getByText("Recorded · Not delivered")).toBeVisible();
+  await expect(
+    page.getByRole("status").getByText("Message recorded", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Message recorded", exact: true }),
   ).toBeDisabled();
@@ -62,14 +60,17 @@ test("message submission stays disabled while a real request is pending", async 
     await route.continue();
   });
   await page.goto(`/cases/${caseId}`);
+  await page.getByLabel("Message body").fill("Pending browser message.");
   await page
-    .getByRole("button", { name: "Record synthetic message", exact: true })
+    .getByRole("button", { name: "Record message", exact: true })
     .click();
   await expect(page.getByRole("button", { name: "Recording…" })).toBeDisabled();
-  await expect(page.getByLabel("Synthetic message body")).toBeDisabled();
+  await expect(page.getByLabel("Message body")).toBeDisabled();
   expect(requests).toBe(1);
   release();
-  await expect(page.getByText("Recorded · Not delivered")).toBeVisible();
+  await expect(
+    page.getByRole("status").getByText("Message recorded", { exact: true }),
+  ).toBeVisible();
 });
 
 test("retry after an uncertain write reuses the request ID and stored receipt", async ({
@@ -96,16 +97,19 @@ test("retry after an uncertain write reuses the request ID and stored receipt", 
     }
   });
   await page.goto(`/cases/${caseId}`);
+  await page.getByLabel("Message body").fill("Retry browser message.");
   await page
-    .getByRole("button", { name: "Record synthetic message", exact: true })
+    .getByRole("button", { name: "Record message", exact: true })
     .click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Retry without editing",
+    "Retry without changing the recipient or message.",
   );
   await page
-    .getByRole("button", { name: "Record synthetic message", exact: true })
+    .getByRole("button", { name: "Record message", exact: true })
     .click();
-  await expect(page.getByText("Recorded · Not delivered")).toBeVisible();
+  await expect(
+    page.getByRole("status").getByText("Message recorded", { exact: true }),
+  ).toBeVisible();
   expect(requestIds).toHaveLength(2);
   expect(requestIds[0]).toBe(requestIds[1]);
   await expect(page.getByText(`Receipt: ${receiptId}`)).toBeVisible();
@@ -123,10 +127,10 @@ test("cases show loading followed by a valid empty state", async ({ page }) => {
     });
   });
   await page.goto("/cases");
-  await expect(page.getByText("Loading synthetic cases…")).toBeVisible();
+  await expect(page.getByText("Loading cases…")).toBeVisible();
   release();
   await expect(
-    page.getByRole("heading", { name: "No synthetic cases yet" }),
+    page.getByRole("heading", { name: "No cases yet" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Next", exact: true }),
@@ -175,7 +179,7 @@ test("case context has loading, missing, empty-documents, and unavailable-docume
     });
   });
   await page.goto(`/cases/${caseId}`);
-  await expect(page.getByText("Loading synthetic case…")).toBeVisible();
+  await expect(page.getByText("Loading case…")).toBeVisible();
   release();
   await expect(page.getByText(/Document service unavailable/)).toBeVisible();
   await expect(
@@ -199,9 +203,7 @@ test("eligibility failure does not display a successful result", async ({
     route.fulfill({ status: 503, json: { detail: "Synthetic payer outage." } }),
   );
   await page.goto(`/cases/${caseId}`);
-  await page
-    .getByRole("button", { name: "Check synthetic eligibility" })
-    .click();
+  await page.getByRole("button", { name: "Check eligibility" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Synthetic payer outage.",
   );
@@ -213,11 +215,11 @@ test("mobile layout, labels, and keyboard navigation remain usable", async ({
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/cases/${caseId}`);
-  await expect(page.getByLabel("Synthetic recipient ID")).toBeVisible();
-  await page.getByLabel("Synthetic recipient ID").focus();
-  await expect(page.getByLabel("Synthetic recipient ID")).toBeFocused();
+  await expect(page.getByLabel("Recipient ID")).toBeVisible();
+  await page.getByLabel("Recipient ID").focus();
+  await expect(page.getByLabel("Recipient ID")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Synthetic message body")).toBeFocused();
+  await expect(page.getByLabel("Message body")).toBeFocused();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

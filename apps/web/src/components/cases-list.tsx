@@ -1,5 +1,7 @@
 "use client";
 
+import { WalkthroughButton } from "@/components/walkthrough";
+import { walkthroughs } from "@/lib/walkthroughs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { caseRequest, timestamp, type CasePage } from "@/lib/cases";
@@ -41,20 +43,18 @@ export function CasesList() {
 
   return (
     <section aria-busy={pending}>
-      <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-sky-800">
-        Synthetic sandbox · Milestone 2
-      </p>
-      <h1 className="text-3xl font-semibold tracking-tight">Cases</h1>
-      <p className="mt-3 max-w-2xl leading-7 text-slate-600">
-        Browse stored synthetic cases, inspect documents, and try explicit
-        simulator actions.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <h1 className="text-3xl font-semibold tracking-tight">Cases</h1>
+        <div className="page-heading-actions">
+          <WalkthroughButton tour={walkthroughs.cases} />
+        </div>
+      </div>
       {pending ? (
         <p
           role="status"
           className="mt-8 rounded-lg border border-slate-200 bg-white p-6"
         >
-          Loading synthetic cases…
+          Loading cases…
         </p>
       ) : error ? (
         <div
@@ -76,19 +76,20 @@ export function CasesList() {
             {data.items.length === 0 ? (
               <div className="mt-8 rounded-lg border border-dashed border-slate-300 bg-white p-8">
                 <h2 className="font-semibold">
-                  {data.total === 0
-                    ? "No synthetic cases yet"
-                    : "No cases on this page"}
+                  {data.total === 0 ? "No cases yet" : "No cases on this page"}
                 </h2>
-                <p className="mt-2 text-slate-600">
-                  {data.total === 0
-                    ? "Initialize the synthetic dataset to begin exploring cases."
-                    : "Return to a previous page to browse stored cases."}
-                </p>
+                {data.total > 0 && (
+                  <p className="mt-2 text-slate-600">
+                    Go to the previous page.
+                  </p>
+                )}
               </div>
             ) : (
-              <ul className="mt-8 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
-                {data.items.map(({ case: item, patient }) => (
+              <ul
+                className="mt-8 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white"
+                data-walkthrough="cases-list"
+              >
+                {data.items.map(({ case: item, patient }, index) => (
                   <li key={item.case_id} className="p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -104,7 +105,12 @@ export function CasesList() {
                           {item.case_id}
                         </p>
                       </div>
-                      <span className="rounded border border-slate-300 px-3 py-1 text-sm capitalize">
+                      <span
+                        className="rounded border border-slate-300 px-3 py-1 text-sm capitalize"
+                        data-walkthrough={
+                          index === 0 ? "cases-status" : undefined
+                        }
+                      >
                         {item.status.replaceAll("_", " ")}
                       </span>
                     </div>
@@ -125,10 +131,11 @@ export function CasesList() {
             )}
             <nav
               aria-label="Case pagination"
+              data-walkthrough="cases-pagination"
               className="mt-5 flex flex-wrap items-center justify-between gap-4 text-sm"
             >
               <p>
-                {data.total} stored cases
+                {data.total} cases
                 {data.items.length > 0
                   ? ` · Showing ${offset + 1}–${offset + data.items.length}`
                   : ""}

@@ -12,7 +12,26 @@ simulators, bounded HTTP clients, case APIs, and a connected Cases interface. Ma
 retrieval and idempotent synthetic-message recording preserve case status. No agent runs.
 See [validation](validation.md) for execution evidence and [architecture](architecture.md).
 
-## Milestone 3 — controlled execution (requires a new explicit request)
+## Foundry case preparation pilot
+
+An optional, explicitly invoked CLI uses a Microsoft Foundry project model to prepare a synthetic
+case for human review. The Azure adapter uses Azure CLI identity, bounded Responses requests,
+and validated structured output. A separate 24-case authored dataset and two prompt variants
+support independent checks and local reports of observed outputs, errors, latency, and token usage.
+Configuration checks run offline; Azure account setup and a live request are needed to establish
+connectivity. No live-model performance is implied by passing software tests.
+
+The evaluation workbench adds recorded comparisons, source inspection, saved reviewer assessments,
+and explicitly enabled live evaluation jobs. The separate 12-case holdout dataset extends the
+original scenarios without changing the two prompts. Job progress and review revisions persist
+in evaluation-only SQLite. These are model evaluations, not agent execution or durable approval
+of workflow actions. See [setup and commands](../README.md#foundry-case-preparation-pilot).
+
+## Pharma lab
+
+The [interactive lab](pharma-lab.md) adds read-only replays, multi-deployment benchmarking, local release decisions, a projected business case and simulated monitoring. A next study would compare blinded reviewer judgments, handling effort and follow-up burden on new cases.
+
+## Milestone 3 — controlled execution
 
 Versioned runs and tools, deterministic state transitions, recorded tool calls, and durable human
 review requests with explicit approval/pause/resume. Introduce a provider adapter only when requested.
@@ -29,5 +48,5 @@ from execution. Version datasets, evaluator definitions, agents, models, and pri
 Optional MLflow tracing/tracking and Databricks export, Bronze/Silver/Gold datasets, experiments,
 and comparison dashboards. Local development continues without cloud accounts.
 
-Deferred from Milestone 2: PA agent/autonomous loop, clinical rules, real healthcare APIs, actual
-message delivery, live model requests, evaluation scoring, pipelines, auth, and deployment.
+Still deferred: PA agent/autonomous loop, clinical rules, real healthcare APIs, actual message
+delivery, full workflow evaluation, pipelines, app auth, and deployment.

@@ -1,11 +1,12 @@
-import { Placeholder } from "@/components/placeholder";
+import { EvaluationWorkbench } from "@/components/evaluation-workbench";
 export const metadata = { title: "Evaluations" };
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ run?: string; case?: string }>;
+}) {
+  const params = await searchParams;
   return (
-    <Placeholder
-      title="Evaluations"
-      description="Evaluation will remain separate from agent execution."
-      next="Datasets, evaluators, experiment comparisons, and regression reporting are deferred."
-    />
+    <EvaluationWorkbench initialRun={params.run} initialCase={params.case} />
   );
 }

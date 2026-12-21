@@ -1,4 +1,8 @@
+import { WalkthroughButton } from "@/components/walkthrough";
+import { walkthroughs } from "@/lib/walkthroughs";
 import { RefreshButton } from "@/components/refresh-button";
+import Link from "next/link";
+import { Icon } from "@/components/lab-ui";
 import { getSystemStatus, type ComponentStatus } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
@@ -7,9 +11,9 @@ const labels = {
   healthy: "Healthy",
   unavailable: "Unavailable",
   disabled: "Disabled",
-  configured_not_connected: "Configured · not connected",
-  mock: "Local mock",
-  not_implemented: "Adapter not implemented",
+  configured_not_connected: "Not connected",
+  mock: "Test mode",
+  not_implemented: "Not available",
 } as const;
 
 function Status({ item }: { item?: ComponentStatus }) {
@@ -31,43 +35,89 @@ export default async function Dashboard() {
   const status = await getSystemStatus();
   const cards = [
     ["PostgreSQL", status?.database],
-    ["AI provider", status?.ai_provider],
+    ["Case AI provider", status?.ai_provider],
     ["Databricks", status?.databricks],
     ["MLflow", status?.mlflow],
   ] as const;
-  const serviceNames = [
-    "orchestrator",
-    "payer-simulator",
-    "ehr-simulator",
-    "document-simulator",
-    "communications-simulator",
-  ];
+  const services = [
+    ["orchestrator", "Cases"],
+    ["payer-simulator", "Eligibility"],
+    ["ehr-simulator", "Patient records"],
+    ["document-simulator", "Documents"],
+    ["communications-simulator", "Messages"],
+  ] as const;
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-sky-800">
-            Synthetic sandbox · Milestone 2
-          </p>
           <h1 className="text-3xl font-semibold tracking-tight">
             System overview
           </h1>
-          <p className="mt-3 max-w-2xl leading-7 text-slate-600">
-            Service readiness for the synthetic healthcare sandbox.
-          </p>
         </div>
-        <RefreshButton />
+        <div className="page-heading-actions">
+          <WalkthroughButton tour={walkthroughs.overview} />
+          <RefreshButton />
+        </div>
       </div>
+      <section
+        className="overview-feature"
+        data-walkthrough="overview-evaluations"
+      >
+        <div>
+          <h2>Evaluation workbench</h2>
+          <p>
+            Compare Foundry outputs against sources and save your assessments.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/pharma" className="lab-button primary">
+              Explore the pharma lab <Icon name="arrow" size={16} />
+            </Link>
+            <Link href="/evaluations" className="lab-button primary">
+              Open evaluation workbench
+              <Icon name="arrow" size={16} />
+            </Link>
+          </div>
+        </div>
+        <ol className="workflow-steps">
+          <li className="workflow-step">
+            <span>01</span>
+            <div>
+              <strong>Inspect a scenario</strong>
+              <p>
+                Source availability, patient identity, and conflicting requests.
+              </p>
+            </div>
+          </li>
+          <li className="workflow-step">
+            <span>02</span>
+            <div>
+              <strong>Compare the prompts</strong>
+              <p>
+                Recorded outputs with checks, latency, and token cost estimates.
+              </p>
+            </div>
+          </li>
+          <li className="workflow-step">
+            <span>03</span>
+            <div>
+              <strong>Record your judgment</strong>
+              <p>Assess usefulness, support for claims, and conciseness.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
       {!status && (
         <div
           role="status"
           className="mt-6 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
         >
-          The orchestrator could not be reached. Start the backend services,
-          then refresh to check their status.
+          Service status is unavailable. Refresh to try again.
         </div>
       )}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        data-walkthrough="overview-connections"
+      >
         {cards.map(([name, item]) => (
           <section
             key={name}
@@ -75,36 +125,32 @@ export default async function Dashboard() {
           >
             <h2 className="mb-4 text-sm font-semibold">{name}</h2>
             <Status item={item} />
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              {item?.detail ?? "Waiting for an orchestrator status response."}
-            </p>
           </section>
         ))}
       </div>
-      <section className="mt-8 overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <section
+        className="mt-8 overflow-hidden rounded-lg border border-slate-200 bg-white"
+        data-walkthrough="overview-services"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <h2 className="font-semibold">Service health</h2>
           <p className="text-sm text-slate-600">
-            {status ? `Environment: ${status.status}` : "Environment: unknown"}
+            {status ? `Overall: ${status.status}` : "Overall: unknown"}
           </p>
         </div>
         <ul className="divide-y divide-slate-100">
-          {serviceNames.map((name) => (
+          {services.map(([name, label]) => (
             <li
               key={name}
               className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
             >
-              <span className="text-sm">{name.replaceAll("-", " ")}</span>
+              <span className="text-sm">{label}</span>
               <Status item={status?.services[name]} />
             </li>
           ))}
         </ul>
       </section>
       <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm leading-6 text-slate-600">
-        <p>
-          Agent execution, evaluation, and approval workflows are planned for
-          later milestones.
-        </p>
         {status && (
           <p>
             Checked{" "}

@@ -1,5 +1,7 @@
 "use client";
 
+import { WalkthroughButton } from "@/components/walkthrough";
+import { walkthroughs } from "@/lib/walkthroughs";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -19,7 +21,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
   const [eligibilityError, setEligibilityError] = useState("");
   const [checking, setChecking] = useState(false);
   const [recipient, setRecipient] = useState("syn-provider-001");
-  const [body, setBody] = useState("Synthetic demo request for this case.");
+  const [body, setBody] = useState("");
   const [recording, setRecording] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [messageError, setMessageError] = useState("");
@@ -94,7 +96,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
           ? cause.message
           : "Recording could not be confirmed.";
       setMessageError(
-        detail + " Retry without editing to reuse the same request ID.",
+        detail + " Retry without changing the recipient or message.",
       );
     } finally {
       setRecording(false);
@@ -111,21 +113,23 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
       >
         Back to cases
       </Link>
-      <p className="mb-3 mt-3 text-xs font-semibold uppercase tracking-widest text-sky-800">
-        Synthetic case workspace
-      </p>
-      <h1 className="text-3xl font-semibold tracking-tight">
-        {data?.patient.patient
-          ? `${data.patient.patient.first_name} ${data.patient.patient.last_name}`
-          : "Case detail"}
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {data?.patient.patient
+            ? `${data.patient.patient.first_name} ${data.patient.patient.last_name}`
+            : "Case detail"}
+        </h1>
+        <div className="page-heading-actions">
+          <WalkthroughButton tour={walkthroughs.case} />
+        </div>
+      </div>
       <p className="mt-3 break-all font-mono text-sm text-slate-600">
         {caseId}
       </p>
 
       {loading ? (
         <p role="status" className="mt-8">
-          Loading synthetic case…
+          Loading case…
         </p>
       ) : error ? (
         <div
@@ -144,7 +148,10 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
       ) : (
         data && (
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            <section className="rounded-lg border border-slate-200 bg-white p-6">
+            <section
+              className="rounded-lg border border-slate-200 bg-white p-6"
+              data-walkthrough="case-patient"
+            >
               <h2 className="text-lg font-semibold">Patient and case</h2>
               <dl className="mt-4 grid gap-3 text-sm">
                 <div>
@@ -159,7 +166,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                 </div>
                 {data.patient.patient && (
                   <div>
-                    <dt className="text-slate-600">Synthetic date of birth</dt>
+                    <dt className="text-slate-600">Date of birth</dt>
                     <dd>{data.patient.patient.date_of_birth}</dd>
                   </div>
                 )}
@@ -171,12 +178,6 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                   <dt className="text-slate-600">Updated</dt>
                   <dd>{timestamp(data.case.updated_at)}</dd>
                 </div>
-                <div>
-                  <dt className="text-slate-600">Fixture version</dt>
-                  <dd>
-                    {data.case.fixture_version ?? "Developer-created case"}
-                  </dd>
-                </div>
               </dl>
               {data.patient.status !== "available" && (
                 <p role="status" className="mt-4 text-sm text-amber-900">
@@ -185,8 +186,11 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                 </p>
               )}
             </section>
-            <section className="rounded-lg border border-slate-200 bg-white p-6">
-              <h2 className="text-lg font-semibold">Synthetic documents</h2>
+            <section
+              className="rounded-lg border border-slate-200 bg-white p-6"
+              data-walkthrough="case-documents"
+            >
+              <h2 className="text-lg font-semibold">Documents</h2>
               {data.documents.status !== "available" ? (
                 <div role="status" className="mt-4 text-sm text-amber-900">
                   <p>
@@ -225,19 +229,18 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                 </ul>
               )}
             </section>
-            <section className="rounded-lg border border-slate-200 bg-white p-6">
-              <h2 className="text-lg font-semibold">Synthetic eligibility</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
-                Retrieve an authored test fixture. This is not a coverage
-                determination or prior-authorization approval.
-              </p>
+            <section
+              className="rounded-lg border border-slate-200 bg-white p-6"
+              data-walkthrough="case-eligibility"
+            >
+              <h2 className="text-lg font-semibold">Eligibility</h2>
               <button
                 onClick={checkEligibility}
                 disabled={checking}
                 aria-busy={checking}
                 className={actionClass + " mt-4"}
               >
-                {checking ? "Checking…" : "Check synthetic eligibility"}
+                {checking ? "Checking…" : "Check eligibility"}
               </button>
               {eligibilityError && (
                 <p role="alert" className="mt-4 text-sm text-amber-900">
@@ -252,27 +255,28 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                   <p className="font-semibold capitalize">
                     {eligibility.eligibility}
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    {eligibility.message}
-                  </p>
-                  <p className="mt-2 text-xs text-slate-600">
-                    Fixture:{" "}
-                    {eligibility.fixture_version ?? "No stored fixture"}
-                  </p>
+                  <details className="mt-3 text-sm text-slate-600">
+                    <summary className="cursor-pointer font-medium">
+                      Result details
+                    </summary>
+                    <p className="mt-2 leading-6">{eligibility.message}</p>
+                    {eligibility.fixture_version && (
+                      <p className="mt-2 text-xs">
+                        Source version: {eligibility.fixture_version}
+                      </p>
+                    )}
+                  </details>
                 </div>
               )}
             </section>
-            <section className="rounded-lg border border-slate-200 bg-white p-6">
-              <h2 className="text-lg font-semibold">
-                Record a synthetic message
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
-                Store an invented message in the simulator. Nothing is
-                delivered.
-              </p>
+            <section
+              className="rounded-lg border border-slate-200 bg-white p-6"
+              data-walkthrough="case-message"
+            >
+              <h2 className="text-lg font-semibold">Record a message</h2>
               <form onSubmit={recordMessage} className="mt-4 space-y-4">
                 <label className="block text-sm font-medium">
-                  Synthetic recipient ID
+                  Recipient ID
                   <input
                     value={recipient}
                     onChange={(event) => {
@@ -287,9 +291,10 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                   />
                 </label>
                 <label className="block text-sm font-medium">
-                  Synthetic message body
+                  Message body
                   <textarea
                     value={body}
+                    placeholder="Write a message…"
                     onChange={(event) => {
                       setBody(event.target.value);
                       setMessage(null);
@@ -310,7 +315,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                     ? "Recording…"
                     : message
                       ? "Message recorded"
-                      : "Record synthetic message"}
+                      : "Record message"}
                 </button>
               </form>
               {messageError && (
@@ -323,7 +328,7 @@ export function CaseWorkspace({ caseId }: { caseId: string }) {
                   role="status"
                   className="mt-5 border-t border-slate-200 pt-4 text-sm"
                 >
-                  <p className="font-semibold">Recorded · Not delivered</p>
+                  <p className="font-semibold">Message recorded</p>
                   <p className="mt-2 break-all font-mono text-xs">
                     Receipt: {message.message_id}
                   </p>

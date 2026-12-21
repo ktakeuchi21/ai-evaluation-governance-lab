@@ -1,14 +1,38 @@
 # Architecture
 
+## Pharma evaluation and release review
+
+The Next.js route at `/pharma` and the public demo share React components and scoring code.
+The standalone build bundles only the sanitized case and benchmark snapshot, the interface
+and the narrated tour. It has no path to the server-side job runner. A separate CLI can
+produce local reports for import.
+
+```mermaid
+flowchart LR
+  Fixtures[Versioned records and rules] --> Replay[Deterministic replay]
+  Receipt[Foundry receipts] --> Scores[Independent scoring]
+  Runner[Bounded local runner] --> Import[Validated JSON import]
+  Import --> Scores
+  Scores --> Review[Blind ratings and calibration]
+  Review --> Release[Scoped decision history]
+  Replay --> Release
+  Monitoring[Simulated deployment windows] --> Release
+  Release --> Export[Evidence export]
+  Inputs[Operating assumptions] --> Value[Capacity and burden forecast]
+```
+
+See [the evaluation protocol](pharma-lab.md) for the precise checks, persistence and boundaries.
+
 ## Milestone 2 scope
 
-The application supports persisted synthetic cases and manual simulator actions. It executes no
-agent, clinical reasoning, model inference, or evaluation. Solid arrows are implemented runtime
+The application supports persisted synthetic cases and manual simulator actions. A separate local
+evaluation service runs bounded Foundry requests and stores reviews of authored synthetic inputs.
+Case operations execute no agent or clinical reasoning. Solid arrows are implemented runtime
 interactions; dotted arrows are future capabilities.
 
 ```mermaid
 flowchart TB
-  Browser["Browser: Cases and status"] --> Web["Next.js server-only HTTP boundary"]
+  Browser["Browser: Cases, evaluations and reviews"] --> Web["Next.js server-only HTTP boundary"]
   Web --> API["FastAPI orchestrator"]
   API -->|HTTP| EHR["EHR simulator"]
   API -->|HTTP| Docs["Document simulator"]
@@ -27,6 +51,11 @@ flowchart TB
   Payer --> P
   Comms --> C
   API -. future reasoning .-> Gateway["Provider-neutral AI gateway / deterministic mock"]
+  Web --> EvalAPI["Local FastAPI evaluation service"]
+  Frozen["Authored dataset and fixed prompts"] --> EvalAPI
+  EvalAPI --> EvalDB[("Evaluation SQLite: snapshots, jobs, reviews")]
+  EvalAPI -->|explicit live job| Gateway
+  Gateway --> Foundry["Microsoft Foundry deployment"]
   Human["Human reviewer"] -. future durable approval and resume .-> API
   API -. future events .-> Sink["Disabled event sink"]
   Sink -. future export .-> Bronze[("Databricks Bronze")]
@@ -113,17 +142,58 @@ message. Receipt retrieval is available by API; a message history UI is deferred
 Postgres connectivity, returning actual component states and aggregate healthy/degraded at HTTP 200.
 It is not a migration-readiness check. Failed domain queries safely explain missing initialization.
 
-The gateway remains an interface and deterministic local mock; case operations do not call it.
-Remote adapters are unimplemented. The analytics sink is disabled and stores/exports nothing.
+The gateway offers a deterministic local mock and an optional Foundry project adapter; case
+operations do not call it. The Foundry adapter is invoked by the case-preparation CLI or explicitly
+enabled evaluation jobs. Other remote adapters are unimplemented. The analytics sink is disabled and stores/exports nothing.
 Supplying optional credentials does not imply a successful connection or enable cloud integrations.
 Evaluation imports remain separate from execution. Future deterministic code will own state
 transitions and permissions; model proposals will not constitute authorization.
+
+### Foundry pilot boundary
+
+`scripts/foundry_demo.py` reads an authored synthetic evaluation dataset, builds a versioned prompt
+without the expected answer, invokes `AIProvider.generate_structured` only with `--live`, and passes
+the result to independent checks in `evaluation/case_prep.py`. This pilot does not read or mutate
+the running lab database. Its examples extend the lab's synthetic administrative use case with
+specific documentation and failure scenarios; they are not live Cases API snapshots.
+
+The Foundry adapter authenticates through `AzureCliCredential` against an explicitly configured
+HTTPS project endpoint. Async SDK clients are scoped to each bounded request, inference retries
+are disabled, and responses are requested with `store=False`. This does not override Azure service
+logging or retention policies. Secrets and raw SDK errors are excluded from local reports.
+
+Reports beneath ignored `output/foundry/` retain synthetic outputs and minimal request metadata,
+dataset/prompt versions and hashes, per-case failures, latency, available usage, and structured
+evaluation checks. They leave monetary cost and unmeasured human outcomes unreported. Successful
+citation/quotation checks do not establish that every free-text claim is supported. Foundry-hosted
+tracing, managed agents, and durable approval of workflow actions are separate future integrations.
+The separate `foundry_native_eval.py` runner can assess two recorded summaries through Foundry's
+hosted groundedness evaluator. It stores remote IDs and read-only result receipts locally; it
+does not add a native-evaluator launch button to the web app.
+
+### Evaluation workbench
+
+The Next.js evaluation proxy forwards only allowlisted paths to the loopback FastAPI service on
+port 8005. It verifies local Host and same-origin writes; the backend independently verifies the
+peer, Host, Origin, trusted header, content type, and body size. No provider credentials reach
+the browser. Configuration readiness does not establish a successful Azure connection.
+
+The service owns a small SQLite database under ignored `output/evaluation/`. This is a deliberate
+local evaluation exception to PostgreSQL runtime storage. It has no simulator database access.
+Immutable run snapshots include source inputs, expectations, prompts, outputs, and checks.
+Reviewer assessments have their own revision and timestamp; they do not alter automatic scores.
+They are latest saved assessments, not an append-only audit trail.
+
+Jobs have UUID idempotency, one active worker, bounded case/output counts, and no inference retries.
+Each started case and completed response is persisted. Cancellation stops remaining local work;
+an in-flight request may still cost money. Restart marks orphaned jobs interrupted without replay.
+Recorded mode makes no model calls. See [the API contract](../evaluation/API.md).
 
 ## Local runtime and tests
 
 Compose runs PostgreSQL and five non-root API containers with native ARM64 images. Next.js runs
 separately through npm and uses Webpack. No broker, agent framework, cloud deployment, authentication,
-or extra storage engine is introduced.
+is introduced. The host-only evaluation process additionally owns local SQLite storage.
 
 Integration tests create a unique disposable database and five real subprocess APIs on temporary
 ports. Browser tests add a separate production frontend built into `.next-verification`. Tests never

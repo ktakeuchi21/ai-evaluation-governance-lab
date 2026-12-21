@@ -1,4 +1,4 @@
-"""Provider-neutral seam. No network SDK is installed in this milestone."""
+"""Provider-neutral seam, with explicit opt-in to remote inference."""
 
 from abc import ABC, abstractmethod
 from typing import Literal
@@ -9,17 +9,33 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class AISettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AI_", extra="ignore")
-    provider: Literal["mock", "openai", "anthropic", "deepseek", "qwen", "databricks"] = "mock"
+    provider: Literal[
+        "mock", "azure_foundry", "openai", "anthropic", "deepseek", "qwen", "databricks"
+    ] = "mock"
     model: str = "mock-v1"
+
+
+class GenerationMetadata(BaseModel):
+    """Small request receipt; no prompts, outputs, credentials, or raw SDK objects."""
+
+    response_id: str
+    model: str
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
 
 
 class Generation(BaseModel):
     text: str
     provider: str
     model: str
+    metadata: GenerationMetadata | None = None
 
 
 class AIProvider(ABC):
+    # Per-call receipt, reset before each remote attempt. Providers are not shared concurrently.
+    last_metadata: GenerationMetadata | None = None
+
     @abstractmethod
     async def generate(self, prompt: str) -> Generation:
         """Return text through a provider adapter."""
@@ -51,4 +67,8 @@ class MockProvider(AIProvider):
 def create_provider(settings: AISettings) -> AIProvider:
     if settings.provider == "mock":
         return MockProvider(model=settings.model)
+    if settings.provider == "azure_foundry":
+        from ai_gateway.foundry import FoundryProvider, FoundrySettings
+
+        return FoundryProvider(model=settings.model, settings=FoundrySettings())
     raise NotImplementedError(f"Provider '{settings.provider}' is reserved for a later milestone.")

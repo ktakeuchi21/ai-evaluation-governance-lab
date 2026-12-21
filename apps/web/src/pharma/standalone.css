@@ -1,0 +1,69 @@
+:root {
+  --ink: #142f38;
+  --line: #dce4e6;
+  --teal: #10675f;
+  --teal-dark: #0c4b58;
+  --soft: #edf5f5;
+  --muted: #556b76;
+  --motion: 180ms ease;
+}
+*,
+:after,
+:before {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #f5f7f8;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+}
+button,
+summary {
+  cursor: pointer;
+}
+a,
+button,
+input,
+select,
+textarea,
+summary {
+  touch-action: manipulation;
+}
+h1,
+h2,
+h3,
+h4,
+h5 {
+  font: inherit;
+  text-wrap: balance;
+}
+ol,
+ul {
+  list-style: none;
+}
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+:focus-visible {
+  outline: 3px solid #128596;
+  outline-offset: 3px;
+}

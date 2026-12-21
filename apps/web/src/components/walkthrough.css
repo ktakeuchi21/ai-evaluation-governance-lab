@@ -1,0 +1,116 @@
+.walkthrough-trigger {
+  color: var(--teal-dark);
+  min-height: 44px;
+}
+.walkthrough-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+}
+.walkthrough-dialog::backdrop {
+  background: transparent;
+}
+.walkthrough-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(16 35 44 / 58%);
+}
+.walkthrough-spotlight {
+  position: absolute;
+  border: 2px solid var(--teal);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 4px rgb(255 255 255 / 90%),
+    0 0 0 100vmax rgb(16 35 44 / 58%);
+  pointer-events: none;
+}
+.walkthrough-card {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgb(16 35 44 / 22%);
+}
+.walkthrough-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.walkthrough-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  margin: -8px -12px -8px 0;
+  transition: background var(--motion);
+}
+.walkthrough-close:hover {
+  background: var(--soft);
+  color: var(--teal-dark);
+}
+.walkthrough-copy {
+  animation: reveal var(--motion) both;
+}
+.walkthrough-copy h2 {
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  margin-bottom: 12px;
+  text-wrap: pretty;
+}
+.walkthrough-copy p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.walkthrough-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.walkthrough-count {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.walkthrough-controls {
+  display: flex;
+  gap: 8px;
+}
+.walkthrough-controls .lab-button {
+  min-height: 44px;
+}
+@media (max-width: 759px) {
+  .walkthrough-card {
+    width: calc(100% - 32px);
+    padding: 18px 20px 20px;
+  }
+}

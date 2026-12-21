@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: "%s | AI Evaluation Lab",
   },
   description:
-    "A personal educational sandbox for synthetic healthcare agent evaluation.",
+    "Compare AI responses, review evidence, and track evaluation results.",
 };
 
 export default function RootLayout({
@@ -24,21 +24,25 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-            <Link href="/" className="text-lg font-semibold tracking-tight">
-              AI Evaluation & Governance Lab
+        <header className="site-header">
+          <div className="brand-row">
+            <Link href="/" className="brand">
+              <span className="brand-mark" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span>
+                AI Evaluation
+                <span className="brand-subtitle">& Governance Lab</span>
+              </span>
             </Link>
           </div>
           <Navigation />
         </header>
-        <main id="main" className="mx-auto min-h-[65vh] max-w-6xl px-6 py-10">
+        <main id="main" className="site-main">
           {children}
         </main>
-        <footer className="mx-auto max-w-6xl border-t border-slate-200 px-6 py-6 text-sm text-slate-600">
-          Personal educational & portfolio project. No real patient data or
-          production healthcare integrations.
-        </footer>
       </body>
     </html>
   );

@@ -11,3 +11,8 @@ uv.lock
 
 **/.next-*/
 output/playwright/
+output/foundry/
+output/evaluation/
+output/artifacts/
+output/demo/
+.playwright-cli/

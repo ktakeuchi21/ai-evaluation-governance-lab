@@ -16,10 +16,13 @@
     "typecheck": "npm run typecheck --workspace @lab/web",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck:tests": "tsc -p tsconfig.tests.json"
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
+    "build:pharma": "node scripts/build_pharma.mjs",
+    "test:pharma": "node --test apps/web/src/pharma/benchmark-data.test.mjs scripts/replay.test.mjs scripts/test_economics.mjs scripts/test_pharma.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
+    "esbuild": "0.28.2",
     "prettier": "^3.6.0"
   }
 }

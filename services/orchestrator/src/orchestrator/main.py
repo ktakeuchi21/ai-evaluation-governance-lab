@@ -93,13 +93,24 @@ def create_app(
         services["orchestrator"] = ComponentStatus(
             status="healthy", detail="Orchestrator is responding."
         )
-        provider = ComponentStatus(
-            status="mock" if ai_config.provider == "mock" else "not_implemented",
-            detail=f"{ai_config.provider} / {ai_config.model}. "
-            + (
-                "Local deterministic mock." if ai_config.provider == "mock" else "Adapter deferred."
-            ),
-        )
+        if ai_config.provider == "azure_foundry":
+            provider = ComponentStatus(
+                status="disabled",
+                detail=(
+                    "Case operations do not invoke models; "
+                    "the evaluation service reports its own connection."
+                ),
+            )
+        else:
+            provider = ComponentStatus(
+                status="mock" if ai_config.provider == "mock" else "not_implemented",
+                detail=f"{ai_config.provider} / {ai_config.model}. "
+                + (
+                    "Local deterministic mock."
+                    if ai_config.provider == "mock"
+                    else "Adapter deferred."
+                ),
+            )
         databricks, mlflow = integration_status(config)
         healthy = all(item.status == "healthy" for item in results)
         return SystemStatus(

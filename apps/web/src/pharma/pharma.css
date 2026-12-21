@@ -1,0 +1,321 @@
+.pharma {
+  --teal: #10675f;
+  --ink: #142f38;
+  --line: #dce4e6;
+  --muted: #556b76;
+  color: var(--ink);
+  font-size: 15px;
+  max-width: 1240px;
+  margin: auto;
+  line-height: 1.5;
+}
+.pharma [hidden] {
+  display: none !important;
+}
+.pharma :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #128596;
+  outline-offset: 3px;
+}
+.pharma a {
+  text-decoration: none;
+  color: inherit;
+}
+.pharma button,
+.pharma summary {
+  cursor: pointer;
+}
+.pharma button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pharma input {
+  accent-color: var(--teal);
+}
+.pharma .ph-card {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+}
+.pharma .ph-btn,
+.pharma .walkthrough-trigger,
+.ph-standalone .lab-button {
+  font-size: 13px;
+  line-height: 1.4;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  color: #173c40;
+  background: white;
+  padding: 10px 15px;
+  border-radius: 9px;
+  border: 1px solid #c7d4d7;
+  font-weight: 590;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+.pharma .ph-btn.primary,
+.ph-standalone .lab-button.primary {
+  color: white;
+  background: #10675f;
+  border-color: #10675f;
+}
+.pharma .ph-btn:hover:not(:disabled),
+.pharma .walkthrough-trigger:hover,
+.ph-standalone .lab-button:hover {
+  background: #edf7f5;
+  border-color: #8eafac;
+}
+.pharma .ph-btn.primary:hover:not(:disabled),
+.ph-standalone .lab-button.primary:hover {
+  background: #084c46;
+}
+.ph-label {
+  font-size: 11px;
+  font-weight: 670;
+  text-transform: uppercase;
+  color: #526974;
+  letter-spacing: 1px;
+}
+.ph-chip {
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  background: #e1f3eb;
+  color: #126255;
+  font-weight: 600;
+  font-size: 12px;
+}
+.ph-muted {
+  font-size: 14px;
+  color: #566e78;
+}
+.ph-public {
+  max-width: 1312px;
+  padding: 0 36px;
+}
+.ph-header,
+.ph-heading,
+.ph-footer,
+.ph-actions,
+.ph-brand,
+.ph-player,
+.ph-tabs,
+.ph-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.ph-header,
+.ph-heading,
+.ph-footer {
+  justify-content: space-between;
+}
+.ph-header {
+  min-height: 77px;
+}
+.ph-brand {
+  font-size: 18px;
+  letter-spacing: -0.6px;
+  font-weight: 690;
+  gap: 5px;
+}
+.ph-brand b {
+  font-weight: 435;
+}
+.ph-brand > span {
+  display: flex;
+  gap: 3px;
+  align-items: end;
+  margin-right: 7px;
+}
+.ph-brand i {
+  height: 17px;
+  background: #10675f;
+  width: 6px;
+  border-radius: 1px;
+}
+.ph-brand i:nth-child(2) {
+  height: 26px;
+}
+.ph-brand i:nth-child(3) {
+  height: 21px;
+  background: #81afa7;
+}
+.ph-header .ph-return,
+.ph-footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ph-tabs {
+  gap: 5px;
+  background: #e6edef;
+  border-radius: 13px;
+  padding: 5px;
+}
+.ph-tabs a {
+  flex: 1;
+  justify-content: center;
+  padding: 12px 8px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #43606a;
+  border-radius: 10px;
+  gap: 9px;
+  flex-wrap: nowrap;
+  transition:
+    background 170ms ease,
+    color 170ms ease;
+}
+.ph-tabs a:hover {
+  background: #ffffff80;
+}
+.ph-tabs a[aria-current] {
+  background: #123d42;
+  color: #fff;
+  box-shadow: 0 2px 4px #15333312;
+}
+.ph-heading {
+  margin: 26px 0 20px;
+}
+.ph-heading h1 {
+  font-size: 33px;
+  letter-spacing: -1.3px;
+  font-weight: 645;
+  line-height: 1.2;
+  outline: 0;
+}
+.ph-actions {
+  gap: 10px;
+}
+.ph-heading .ph-play {
+  color: #0e5a53;
+  background: #e5f3ef;
+  border-color: #c5e0db;
+  height: 44px;
+}
+.ph-play span {
+  opacity: 0.8;
+  font-weight: 470;
+}
+.ph-footer {
+  margin-top: 38px;
+  border-top: 1px solid #dce4e6;
+  padding: 20px 0;
+}
+.ph-footer a:hover,
+.ph-return:hover {
+  text-decoration: underline;
+}
+.ph-player {
+  border-radius: 12px;
+  padding: 12px 20px 12px 12px;
+  background: #163942;
+  color: white;
+  margin-bottom: 20px;
+}
+.ph-player audio {
+  height: 42px;
+  max-width: 100%;
+}
+.ph-captions {
+  flex: 1;
+  min-width: min(290px, 100%);
+  padding: 0 5px;
+  font-weight: 450;
+}
+.ph-view,
+.ph-scene {
+  animation: ph-in 0.3s ease-out;
+}
+@keyframes ph-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 860px) {
+  .ph-public {
+    padding: 0 18px;
+  }
+  .ph-tabs a {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding: 9px 2px;
+    font-size: 12px;
+  }
+  .ph-heading h1 {
+    font-size: 29px;
+  }
+}
+@media (max-width: 610px) {
+  .ph-header {
+    min-height: 64px;
+    gap: 8px;
+  }
+  .ph-brand {
+    font-size: 16px;
+  }
+  .ph-brand b {
+    display: none;
+  }
+  .ph-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0;
+    padding: 3px;
+  }
+  .ph-tabs a {
+    font-size: 10.5px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .ph-heading {
+    margin: 20px 0 16px;
+  }
+  .ph-actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .ph-actions .ph-btn,
+  .ph-actions .walkthrough-trigger {
+    font-size: 12px;
+    padding: 9px;
+    flex: auto;
+  }
+  .ph-captions {
+    font-size: 13px;
+  }
+  .ph-player audio {
+    width: 100%;
+  }
+}
+@media (max-width: 395px) {
+  .ph-play span {
+    display: none;
+  }
+  .ph-public {
+    padding: 0 12px;
+  }
+  .ph-tabs a {
+    font-size: 9.5px;
+    letter-spacing: -0.25px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pharma * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

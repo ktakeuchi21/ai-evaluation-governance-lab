@@ -1,5 +1,5 @@
 import { CaseWorkspace } from "@/components/case-detail";
-export const metadata = { title: "Synthetic case" };
+export const metadata = { title: "Case" };
 export default async function Page({
   params,
 }: {

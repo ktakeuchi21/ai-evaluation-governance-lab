@@ -2,7 +2,14 @@
 name = "lab-ai-gateway"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["pydantic>=2.11,<3","pydantic-settings>=2.9,<3"]
+dependencies = [
+    "pydantic>=2.11,<3",
+    "pydantic-settings>=2.9,<3",
+    "azure-ai-projects>=2.8,<3",
+    "azure-identity>=1.24,<2",
+    "aiohttp>=3.9,<4",
+    "openai>=3,<4",
+]
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]
